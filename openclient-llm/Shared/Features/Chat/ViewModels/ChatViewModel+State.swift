@@ -91,7 +91,7 @@ extension ChatViewModel {
             pendingConversation = conversation
             return
         }
-        persistenceBase = conversation
+        follow(conversation)
         let refreshingDeviceChat = loadedState.isDeviceChat && loadedState.chatID == conversation.id
         if loadedState.chatID != conversation.id {
             cancelSpeech(in: &loadedState)

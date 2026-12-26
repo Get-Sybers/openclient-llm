@@ -14,6 +14,7 @@ struct ChatEmptyStateView: View {
     let selectedModel: LLMModel?
     let conversationStarters: [ConversationStarter]
     var isPrivateChat: Bool = false
+    var project: Project?
     var onSuggestionTapped: (String) -> Void
 
     // MARK: - View
@@ -22,15 +23,17 @@ struct ChatEmptyStateView: View {
         VStack(spacing: 24) {
             Spacer()
 
-            Image(systemName: isPrivateChat ? "lock.fill" : "sparkles")
+            Image(systemName: project != nil ? "rectangle.stack" : isPrivateChat ? "lock.fill" : "sparkles")
                 .font(.system(size: 44))
                 .foregroundStyle(Color.appAccent)
                 .frame(width: 80, height: 80)
                 .glassEffect(.regular, in: .circle)
 
             VStack(spacing: 8) {
-                Text(isPrivateChat ? String(localized: "Private Chat") : String(localized: "How can I help you?"))
+                Text(project?.name ?? (isPrivateChat
+                    ? String(localized: "Private Chat") : String(localized: "How can I help you?")))
                 .font(.poppins(.semiBold, size: 22, relativeTo: .title2))
+                .multilineTextAlignment(.center)
 
                 if isPrivateChat {
                     Text(String(localized: "This chat is not saved or added to memory."))
@@ -45,10 +48,17 @@ struct ChatEmptyStateView: View {
                     )
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                } else if let project {
+                    Text(project.files == 0
+                        ? "Files that you attach here are kept in the project, for all of its chats."
+                        : "Ask about the files of this project, or attach more.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
             }
 
-            if selectedModel != nil, !isPrivateChat {
+            if selectedModel != nil, !isPrivateChat, project == nil {
                 suggestionChipsGrid
             }
 
@@ -96,6 +106,15 @@ private extension ChatEmptyStateView {
             }
         }
     }
+}
+
+#Preview("Project") {
+    ChatEmptyStateView(
+        selectedModel: LLMModel(id: "Preview"),
+        conversationStarters: [],
+        project: Project(id: UUID(), name: "Garden", instructions: "", created: .now, updated: .now, files: 0),
+        onSuggestionTapped: { _ in }
+    )
 }
 
 #Preview {

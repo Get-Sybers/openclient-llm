@@ -76,6 +76,7 @@ scope is expressible by path. Update this table when adding or removing a spec.
 | `specs/litellm-api.instructions.md` | Changing LiteLLM/OpenAI-compatible API integration. |
 | `specs/mcp-tool-search.instructions.md` | Changing MCP discovery in chat, deferred tool selection, round budgets, or authorization. |
 | `specs/on-device-models.instructions.md` | Implementing downloadable MLX models, Apple on-device inference, chat routing, or optional server tools for on-device chats. |
+| `specs/projects.instructions.md` | Changing projects: their API, list, files, chats, or what a model gets of them. |
 | `specs/readme.instructions.md` | Updating `README.md` or `ARCHITECTURE.md`. |
 | `specs/revenuecat.instructions.md` | Configuring RevenueCat or changing Tip Jar products, purchases, subscriptions, migration, or restoration. |
 | `specs/security.instructions.md` | Handling sensitive data, input, credentials, networking, or security review. |

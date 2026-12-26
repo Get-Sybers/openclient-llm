@@ -51,6 +51,12 @@ openclient-llm/                    # iOS/iPadOS app and shared app code
 │   │   │   ├── UseCases/
 │   │   │   ├── ViewModels/
 │   │   │   └── Views/
+│   │   ├── Projects/
+│   │   │   ├── Models/
+│   │   │   ├── Repositories/
+│   │   │   ├── Tools/
+│   │   │   ├── ViewModels/        # Shared catalog, uploads and the project of a chat
+│   │   │   └── Views/
 │   │   ├── PromptTemplates/
 │   │   │   ├── Models/
 │   │   │   ├── Repositories/
@@ -120,6 +126,7 @@ openclient-llm-test/               # iOS-hosted unit tests
 │   ├── Launch/
 │   ├── Models/
 │   ├── Onboarding/
+│   ├── Projects/
 │   ├── PromptTemplates/
 │   ├── Settings/
 │   └── TextToSpeech/
@@ -250,6 +257,28 @@ When enabled, `CloudSyncManager` uses private iCloud Documents for conversations
 profile, memories and custom prompt templates. On-device inference uses the same sync preference as server chat.
 Conversation backups and sync carry the model ID, never downloaded weights, runtime caches or tool consent.
 Opening restored history does not trigger a model download.
+
+## Projects
+
+A project is kept by the configured server, with its instructions and files. Its chats are ordinary conversations in the
+folder that has the project's ID. Servers without a projects API leave the catalog unavailable, and the app then shows
+and requests nothing of it.
+
+```text
+ProjectCatalog.shared                  # Both apps, all windows, bound to one server and key
+    ├── ProjectsRepository             → APIClient → /v1/projects of the configured server
+    ├── ProjectUploadQueue             → copies of picked files, two uploads at a time
+    ├── ProjectListStore               → Application Support/ProjectList.json (last known list)
+    └── ConversationFolderRepository   → one folder for each project
+
+ChatViewModel → ChatProject            # The project that the folder of this chat belongs to
+    ├── ProjectContext                 → name, instructions and file names in the system prompt
+    ├── ToolRegistry                   → search_project_files, read_project_file → ProjectFileReader
+    └── projectPassages(for:)          → a search with the question, for models without function calling
+```
+
+Messages carry references to files, never their bytes or text. `ProjectFileReader` keeps each result within the size
+limit of tool results.
 
 ## Share Extension Data Flow
 

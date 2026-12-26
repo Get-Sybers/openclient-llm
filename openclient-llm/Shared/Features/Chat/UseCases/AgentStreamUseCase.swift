@@ -16,6 +16,7 @@ enum AgentEvent: Sendable {
     case responseDiscarded
     case toolCallStarted(ToolCall)
     case toolCallCompleted(toolCallId: String, result: String, searchResults: [LiteLLMSearchResult]?)
+    case projectFilesUsed([ProjectFileReference])
     case transcriptAppended([ChatMessage])
     case usage(TokenUsage)
     case promptUsage(Int?)
@@ -342,6 +343,9 @@ private extension AgentStreamUseCase {
                     result: skillSafeStatus(bounded.toolName, text: bounded.executionResult.text),
                     searchResults: bounded.executionResult.searchResults
                 ))
+                if !bounded.executionResult.projectFiles.isEmpty {
+                    continuation.yield(.projectFilesUsed(bounded.executionResult.projectFiles))
+                }
             }
             return results
         }

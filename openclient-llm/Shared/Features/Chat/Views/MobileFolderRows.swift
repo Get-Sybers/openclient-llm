@@ -15,10 +15,16 @@ struct MobileFolderRows: View {
     let includesAllChats: Bool
     let onSelect: (ConversationFolderScope) -> Void
     let onAction: (MobileFolderAction) -> Void
+    @Environment(ProjectCatalog.self) private var projects: ProjectCatalog?
 
     private var loaded: ConversationListViewModel.LoadedState? {
         guard case .loaded(let state) = history.state else { return nil }
         return state
+    }
+
+    private var folders: [ConversationFolder] {
+        let all = loaded?.folders ?? []
+        return projects?.plain(all) ?? all
     }
 
     private var canEdit: Bool {
@@ -29,6 +35,10 @@ struct MobileFolderRows: View {
         VStack(alignment: .leading, spacing: 2) {
             if includesAllChats {
                 scopeButton(Text("All Chats"), symbol: "bubble.left.and.bubble.right", destination: .all)
+                Divider().accessibilityHidden(true)
+            }
+            if let projects, projects.isAvailable || projects.errorMessage != nil {
+                MobileProjectRows(projects: projects, scope: scope, onSelect: onSelect)
                 Divider().accessibilityHidden(true)
             }
             HStack {
@@ -50,7 +60,7 @@ struct MobileFolderRows: View {
                 ProgressView("Loading folders...")
                     .padding(.horizontal, 10)
             }
-            ForEach(loaded?.folders ?? []) { folder in
+            ForEach(folders) { folder in
                 HStack(spacing: 0) {
                     scopeButton(Text(verbatim: folder.name), symbol: "folder", destination: .folder(folder.id))
                         .contextMenu { folderActions(folder) }
@@ -77,10 +87,18 @@ struct MobileFolderRows: View {
     }
 
     private func scopeButton(_ title: Text, symbol: String, destination: ConversationFolderScope) -> some View {
-        let isSelected = scope == destination
-        return Button {
-            onSelect(destination)
-        } label: {
+        MobileScopeButton(title: title, symbol: symbol, isSelected: scope == destination) { onSelect(destination) }
+    }
+}
+
+struct MobileScopeButton: View {
+    let title: Text
+    let symbol: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             HStack {
                 Label { title.fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol) }
                 Spacer(minLength: 0)

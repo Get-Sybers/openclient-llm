@@ -158,6 +158,7 @@ final class ListFolderStoreDouble: ConversationFolderRepositoryProtocol {
     var snapshot = ConversationFolderSnapshot(folders: [], memberships: [])
     var failLoad = false
     var failMove = false
+    var failPlace = false
 
     func load() async throws -> ConversationFolderSnapshot {
         if failLoad { throw CocoaError(.fileReadUnknown) }
@@ -176,6 +177,13 @@ final class ListFolderStoreDouble: ConversationFolderRepositoryProtocol {
         let folder = ConversationFolder(id: UUID(), name: name, updatedAt: .now)
         snapshot = .init(folders: snapshot.folders + [folder], memberships: snapshot.memberships)
         return folder
+    }
+    func place(_ id: UUID, name: String) async throws {
+        if failPlace { throw CocoaError(.fileWriteUnknown) }
+        let folder = ConversationFolder(id: id, name: name, updatedAt: .now)
+        snapshot = .init(
+            folders: snapshot.folders.filter { $0.id != id } + [folder], memberships: snapshot.memberships
+        )
     }
     func rename(_ id: UUID, name: String) async throws { throw CocoaError(.featureUnsupported) }
     func delete(_ id: UUID) async throws { throw CocoaError(.featureUnsupported) }

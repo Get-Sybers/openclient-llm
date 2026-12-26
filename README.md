@@ -11,6 +11,11 @@
   <img src="https://img.shields.io/badge/Version-1.8.10-brightgreen?style=flat-square" alt="Version 1.8.10" />
 </p>
 
+> [!NOTE]
+> This is a modified version of [ArtCC/openclient-llm](https://github.com/ArtCC/openclient-llm), changed since December
+> 2026. It adds [projects](Projects.md). The versions from the App Store, TestFlight and Releases do not have them:
+> [build it with your own Apple account](OwnBuild.md).
+
 OpenClient lets you chat offline on a compatible device or connect directly to your AI server. No OpenClient account or subscription is required.
 Requests may still reach providers configured behind your server, and the optional in-app feedback screen uses Votice.
 Builds with the Tip Jar configured contact RevenueCat at launch and use an anonymous app user ID for purchases and restores.
@@ -57,6 +62,7 @@ It works with [LiteLLM](https://github.com/BerriAI/litellm), [Ollama](https://ol
 | **On Device** | Chat offline with Apple Intelligence or a downloaded MLX model on a compatible iPhone, iPad, or Mac. |
 | **Your server** | Connect to LiteLLM, Ollama, or another server that implements the OpenAI-compatible endpoints you use. |
 | **Rich conversations** | Stream Markdown, attach images and PDFs, use speech features, and generate images with compatible models. |
+| **Projects** | Keep files, instructions and chats together, on a server that offers [projects](Projects.md). |
 | **Tools and agents** | Use server-configured web search, function calling, MCP tools, and skills from LiteLLM Skills Hub. |
 | **Apple ecosystem** | Sync with iCloud and use Share Sheet, Shortcuts, widgets, Control Center, and the macOS menu bar companion. |
 | **Open source** | Review, modify, and share the complete project under the GNU AGPL v3.0. |
@@ -92,6 +98,12 @@ It works with [LiteLLM](https://github.com/BerriAI/litellm), [Ollama](https://ol
 - Export individual conversations or full JSON backups, and restore backups on another device ([format specification](specs/conversation-backup-format.instructions.md))
 - Private Chat: start a session-only chat whose messages and attachments are discarded when you close it; personal memory is neither read nor changed
 - Token usage per message and estimated conversation cost when the backend returns usage and pricing metadata
+
+**[Projects](Projects.md)**
+- Keep a name, instructions, files and any number of chats together, on each device that uses your server
+- Add files of any kind from the project, from one of its chats or by dropping them; your server keeps them whole and makes their text searchable
+- Models search and read the files when a question needs them, and you see which files an answer drew on
+- Delete a project with its files on your server and keep its chats
 
 **Models**
 - Browse available models with capability badges supplied by `/model/info`, plus best-effort Ollama capability detection
@@ -164,6 +176,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full project tree and layer respo
    ```
 4. **Run** with the `openclient-llm` scheme for iOS/iPadOS or `openclient-llm-macOS` for macOS, selecting the corresponding
    device, simulator, or Mac destination.
+   To run it on your own iPhone, or with iCloud, follow [OwnBuild.md](OwnBuild.md).
 5. **Choose a model.** For offline chat, skip server setup and open **Models → On Device** to select Apple Intelligence or download a compatible MLX model.
 6. **For server chat**, enter the server URL on the welcome screen or later in Settings and test the connection:
    - **LiteLLM**: `http://your-server:4000`
@@ -198,6 +211,8 @@ The guides below cover Docker Compose configurations, reference `.env` files, an
 
 - [Ollama.md](Ollama.md) — Run Ollama with Docker (CPU and NVIDIA GPU)
 - [LiteLLM.md](LiteLLM.md) — Run LiteLLM with Docker (Postgres, local + cloud models)
+
+A server can also offer projects. [Projects.md](Projects.md#what-a-server-offers) describes the API it needs.
 
 ## License
 

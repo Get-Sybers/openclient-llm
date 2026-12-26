@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Projects on iOS, iPadOS and macOS, for servers that offer them: a name, instructions, files and any number of chats, shown above the chat folders on each device.
+- Files of any kind can be added to a project from its page, from the composer of its chats or by dropping them, and are uploaded whole to the configured server.
+- Models with function calling search and read the files of a project on demand; for other models the app sends the passages that fit the question.
+- The files of a project that an answer drew on are named below it and open from there.
+- `scripts/own-build.sh` prepares a copy of the project that can be signed with one's own Apple account.
+
+### Changed
+
+- Builds with a bundle identifier of one's own ignore updates, maintenance and announcements of the published app and do not ask for a review.
+
 ## [1.8.10-build-169] - 2026-12-21
 
 ### Added

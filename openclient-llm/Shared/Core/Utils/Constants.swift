@@ -18,6 +18,8 @@ enum Constants {
 #else
         static let isMacOSDMG = false
 #endif
+        /// Whether somebody built the app under an identifier of their own. The App Store cannot update it.
+        static let isOwnBuild = Bundle.main.bundleIdentifier != "com.artcc.openclient-llm"
     }
 
     // MARK: - URLs

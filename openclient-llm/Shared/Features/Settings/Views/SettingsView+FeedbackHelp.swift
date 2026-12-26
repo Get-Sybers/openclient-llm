@@ -26,7 +26,7 @@ extension SettingsView {
                 .buttonStyle(.plain)
             }
 
-            if !Constants.App.isMacOSDMG {
+            if !Constants.App.isMacOSDMG, !Constants.App.isOwnBuild {
                 Button {
                     requestAppReview()
                 } label: {

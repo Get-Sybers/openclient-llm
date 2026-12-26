@@ -92,7 +92,8 @@ extension ConversationListView {
                 .padding(.vertical, 2)
             if showsFolderName(in: loaded),
                let folder = loaded.folderName(for: conversation.id) {
-                ConversationFolderCaption(name: folder)
+                let isProject = projects?.project(loaded.folderIDs[conversation.id]) != nil
+                ConversationFolderCaption(name: folder, symbol: isProject ? "rectangle.stack" : "folder")
             }
             branchBadge(for: conversation)
             modelBadge(conversation.modelId)
@@ -150,14 +151,68 @@ extension ConversationListView {
                 .accessibilityLabel(String(localized: "Forked conversation"))
         }
     }
+
+    func tagFilterBar(_ loadedState: ConversationListViewModel.LoadedState) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                tagChip(
+                    label: String(localized: "All"),
+                    systemImage: "tag",
+                    iconColor: Color.primary.opacity(0.7),
+                    isSelected: loadedState.activeTagFilter == nil
+                ) {
+                    viewModel.send(.tagFilterChanged(nil))
+                }
+                ForEach(loadedState.scopedTags, id: \.name) { tag in
+                    tagChip(
+                        label: tag.name,
+                        systemImage: "tag.fill",
+                        iconColor: tag.color.displayColor,
+                        isSelected: loadedState.activeTagFilter == tag.name
+                    ) {
+                        viewModel.send(.tagFilterChanged(loadedState.activeTagFilter == tag.name ? nil : tag.name))
+                    }
+                }
+            }
+            .padding(.horizontal, listLayout.margin ?? 16)
+            .padding(.vertical, 6)
+        }
+    }
+
+    func tagChip(label: String, systemImage: String, iconColor: Color, isSelected: Bool,
+                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: systemImage)
+                    .foregroundStyle(isSelected ? .white : iconColor)
+                Text(label)
+                    .foregroundStyle(isSelected ? .white : .primary)
+            }
+            .font(.caption)
+            .fontWeight(.medium)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassEffect(
+                isSelected ? .regular.tint(Color.appAccent).interactive() : .regular.interactive(),
+                in: .capsule
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+#if os(iOS)
+        .frame(minHeight: 44)
+#endif
+    }
 }
 
 struct ConversationFolderCaption: View {
     let name: String
+    var symbol = "folder"
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: "folder")
+            Image(systemName: symbol)
                 .accessibilityHidden(true)
             Text(verbatim: name)
         }

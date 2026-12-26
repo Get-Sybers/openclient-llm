@@ -93,6 +93,9 @@ Version 1 rules:
   future string values decode as `unknown` without invalidating the conversation. It is presentation metadata for a visible
   assistant response, not model-facing content or evidence of a currently running task. Import and branching preserve it,
   including on an empty assistant placeholder; neither operation starts or retries a request.
+- The optional message array `projectFiles` names files of a project on a server: `id`, `projectID`, `name` and `size`. On a
+  user message they came with it, on an assistant message the answer drew on them. Import and branching preserve it. It
+  is no attachment: the bytes are never part of a backup, and the reference may point to a file that no longer exists.
 
 ## Current Importer Behavior
 

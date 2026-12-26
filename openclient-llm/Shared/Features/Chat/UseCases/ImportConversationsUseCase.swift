@@ -288,7 +288,8 @@ private extension ImportConversationsUseCase {
             imageGenerationAttempted: message.imageGenerationAttempted,
             imageOperationAttempted: message.imageOperationAttempted,
             responseInterruption: message.responseInterruption,
-            generatedOnDevice: message.generatedOnDevice
+            generatedOnDevice: message.generatedOnDevice,
+            projectFiles: message.projectFiles
         )
     }
 

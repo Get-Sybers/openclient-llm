@@ -150,6 +150,7 @@ struct HomeView: View {
         .sheet(item: $announcementWebPage) { page in
             WebContentView(title: page.title, url: page.url)
         }
+        .environment(ProjectCatalog.shared)
     }
 }
 

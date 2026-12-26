@@ -10,6 +10,8 @@ import Foundation
 
 nonisolated enum ImageAttachmentContext {
     static func messagesForModel(_ messages: [ChatMessage], model: LLMModel) -> [ChatMessage] {
+        // Every request, estimate and compaction reads messages through here.
+        let messages = ProjectContext.messagesForModel(messages)
         guard !model.supportsNativeVision else { return messages }
 
         return messages.map { message in

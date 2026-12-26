@@ -286,7 +286,9 @@ private extension ChatInputBarView {
                     AppTips.chatAttachments.invalidate(reason: .actionPerformed)
                     showDocumentPicker = true
                 } label: {
-                    Label(String(localized: "Document"), systemImage: "doc")
+                    state.addsFilesToProject
+                        ? Label("Add Files to Project", systemImage: "rectangle.stack.badge.plus")
+                        : Label(String(localized: "Document"), systemImage: "doc")
                 }
             }
 
@@ -395,11 +397,15 @@ private extension ChatInputBarView {
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityLabel(String(localized: "Preparing image"))
         } else if state.isStreaming {
-            if (hasText || hasAttachments) && hasModel && !mustStopBeforeSending {
+            if (hasText || hasAttachments) && hasModel && !mustStopBeforeSending && !state.isAddingFiles {
                 sendButton
             } else {
                 stopStreamingButton
             }
+        } else if state.isAddingFiles {
+            ProgressView()
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel("Uploading files...")
         } else {
             if (hasText || hasAttachments) && hasModel {
                 sendButton

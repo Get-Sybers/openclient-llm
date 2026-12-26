@@ -67,6 +67,10 @@ private extension MessageBubbleView {
                 if !message.attachments.isEmpty {
                     attachmentsView
                 }
+                if let files = message.projectFiles, !files.isEmpty {
+                    ProjectFileChips(files: files, alignment: .trailing)
+                        .padding(.bottom, 4)
+                }
                 if !message.content.isEmpty {
                     markdownContent
                         .padding(.horizontal, 16)
@@ -122,6 +126,9 @@ private extension MessageBubbleView {
                 if let results = message.webSearchResults, !results.isEmpty, !isStreaming {
                     WebSearchSourcesView(results: results)
                         .padding(.vertical, 10)
+                }
+                if let files = message.projectFiles, !files.isEmpty, !isStreaming {
+                    ProjectSourcesView(files: files)
                 }
             }
             .frame(minHeight: 28, alignment: .center)

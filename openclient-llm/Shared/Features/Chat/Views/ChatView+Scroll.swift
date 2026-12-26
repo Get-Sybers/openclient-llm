@@ -109,6 +109,7 @@ private extension ChatView {
                         selectedModel: messageListState.selectedModel,
                         conversationStarters: messageListState.conversationStarters,
                         isPrivateChat: isPrivateChat,
+                        project: viewModel.project.current,
                         onSuggestionTapped: { viewModel.send(.suggestionTapped($0)) }
                     )
                     .disabled(viewModel.isPreparingSkill)

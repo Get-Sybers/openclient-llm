@@ -25,13 +25,28 @@ extension ChatViewModel {
     }
 
     func makeChatRepository(chatID: UUID, generatesImages: Bool = false) -> ChatRepository {
-        ChatRepository(
-            apiClient: makeChatAPIClient(chatID: chatID, streamTimeoutInterval: generatesImages ? 600 : 60),
+        let silence = longestSilence(generatesImages: generatesImages)
+        return ChatRepository(
+            apiClient: makeChatAPIClient(chatID: chatID, streamTimeoutInterval: silence),
             attachmentRepository: attachmentRepository,
             responseModalities: generatesImages ? ["image", "text"] : nil,
-            requestTimeoutInterval: generatesImages ? 600 : 60
+            requestTimeoutInterval: silence
         )
     }
+
+    /// How many seconds a model may take for its first word, or for the next one.
+    func longestSilence(generatesImages: Bool) -> TimeInterval {
+        if generatesImages { return 600 }
+        // Before its first word it reads what it was given of the project's files. On a private server that is slow.
+        return drawsOnProjectFiles ? 300 : 60
+    }
+
+    /// What an answer that takes several rounds with tools may need beyond the usual five minutes.
+    func additionalTime(generatesImages: Bool) -> Duration {
+        generatesImages || drawsOnProjectFiles ? .seconds(600) : .zero
+    }
+
+    private var drawsOnProjectFiles: Bool { (project.current?.files ?? 0) > 0 }
 
     func makeImageGenerationUseCase(chatID: UUID) -> any GenerateImageUseCaseProtocol {
         generateImageUseCase ?? GenerateImageUseCase(

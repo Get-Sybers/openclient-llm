@@ -19,6 +19,9 @@ struct MacChatSidebar: View {
     let history: ConversationListViewModel
     let showsFolderIssues: Bool
 
+    @Environment(ProjectCatalog.self) private var projects: ProjectCatalog?
+    @State private var showsProjects = true
+    @State private var projectAction: ProjectAction?
     @State private var isExpanded = true
     @State private var isNamingFolder = false
     @State private var folderToRename: ConversationFolder?
@@ -39,8 +42,11 @@ struct MacChatSidebar: View {
                 Label("Models", systemImage: "brain.head.profile").tag(Destination.models)
                 Label("Settings", systemImage: "gearshape").tag(Destination.settings)
             }
+            if let projects, projects.isAvailable || projects.errorMessage != nil {
+                projectsSection(projects)
+            }
             Section(isExpanded: $isExpanded) {
-                ForEach(loaded?.folders ?? []) { folder in
+                ForEach(folders) { folder in
                     folderRow(folder)
                 }
                 dropRow(String(localized: "Unfiled"), symbol: "tray", scope: .unfiled)
@@ -78,10 +84,49 @@ struct MacChatSidebar: View {
             let count = loaded?.folderIDs.values.count { $0 == folder.id } ?? 0
             Text("Chats in “\(folder.name)”: \(count). Deleting this folder keeps the chats in Unfiled.")
         }
+        .projectDialogs(projects, action: $projectAction) { project in
+            showsProjects = true
+            selection = .history(.folder(project.id))
+        }
     }
 }
 
 private extension MacChatSidebar {
+    var folders: [ConversationFolder] {
+        let all = loaded?.folders ?? []
+        return projects?.plain(all) ?? all
+    }
+
+    func projectsSection(_ projects: ProjectCatalog) -> some View {
+        Section(isExpanded: $showsProjects) {
+            ForEach(projects.projects) { project in
+                dropRow(project.name, symbol: "rectangle.stack", scope: .folder(project.id))
+                    .contextMenu { ProjectMenuItems(project: project) { projectAction = $0 } }
+            }
+            if let message = projects.errorMessage {
+                Button("Couldn’t load the projects. Retry...", action: projects.refresh)
+                    .buttonStyle(.link)
+                    .help(message)
+            }
+        } header: {
+            VStack(alignment: .leading, spacing: 4) {
+                Divider()
+                    .padding(.vertical, 5)
+                    .accessibilityHidden(true)
+                HStack {
+                    Text("Projects")
+                    Spacer()
+                    Button { projectAction = .create } label: { Image(systemName: "plus") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("New Project")
+                        .help("New Project")
+                        .disabled(!projects.isAvailable)
+                }
+                .padding(.bottom, 5)
+            }
+        }
+    }
+
     var foldersHeader: some View {
         HStack {
             Text("Folders")

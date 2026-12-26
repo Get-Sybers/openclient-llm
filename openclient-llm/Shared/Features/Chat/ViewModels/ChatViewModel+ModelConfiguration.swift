@@ -9,6 +9,17 @@
 import Foundation
 
 extension ChatViewModel {
+    func parametersCappedToModelOutput(_ parameters: ModelParameters, model: LLMModel?) -> ModelParameters {
+        guard let maxOutputTokens = model?.maxOutputTokens, let requested = parameters.maxTokens else {
+            return parameters
+        }
+        return ModelParameters(
+            temperature: parameters.temperature,
+            maxTokens: min(requested, maxOutputTokens),
+            topP: parameters.topP
+        )
+    }
+
     func selectModel(_ model: LLMModel) {
         guard case .loaded(var loadedState) = state else { return }
         let deviceChange = model.isOnDevice || loadedState.isDeviceChat

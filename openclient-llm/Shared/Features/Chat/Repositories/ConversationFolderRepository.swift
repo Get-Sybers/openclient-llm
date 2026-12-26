@@ -11,6 +11,8 @@ import Foundation
 protocol ConversationFolderRepositoryProtocol: Sendable {
     func load() async throws -> ConversationFolderSnapshot
     func create(name: String) async throws -> ConversationFolder
+    /// Makes the folder with a given id, or renames it when it is there.
+    func place(_ id: UUID, name: String) async throws
     func rename(_ id: UUID, name: String) async throws
     func delete(_ id: UUID) async throws
     func move(_ conversationIDs: [UUID], to folderID: UUID?) async throws
@@ -41,6 +43,10 @@ struct ConversationFolderRepository: ConversationFolderRepositoryProtocol {
             throw CloudSyncError.invalidConversationData
         }
         return folder
+    }
+
+    func place(_ id: UUID, name: String) async throws {
+        _ = try await repository.changeFolders(.create(id, name))
     }
 
     func rename(_ id: UUID, name: String) async throws {
