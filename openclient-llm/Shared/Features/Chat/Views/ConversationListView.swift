@@ -18,6 +18,7 @@ struct ConversationListView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.tabListLayout) var listLayout
+    @Environment(ProjectCatalog.self) var projects: ProjectCatalog?
     @State private var hasBeenActive = false
     @State private var didEnterBackground = false
 
@@ -104,6 +105,7 @@ struct ConversationListView: View {
             viewModel.send(.filter(.scopeChanged(folderScope)))
             viewModel.onPrivateChatSelected = onPrivateChatSelected
             viewModel.send(.viewAppeared)
+            projects?.loadIfNeeded()
         }
         .onChange(of: folderScope) { _, scope in
             viewModel.onNewConversation = onNewConversation
@@ -115,6 +117,7 @@ struct ConversationListView: View {
             if newPhase == .active, hasBeenActive, didEnterBackground {
                 didEnterBackground = false
                 viewModel.refresh()
+                projects?.refresh()
             } else if newPhase == .active {
                 hasBeenActive = true
                 didEnterBackground = false
@@ -247,6 +250,7 @@ private extension ConversationListView {
 #if os(macOS)
             searchScopeControl(loadedState)
 #endif
+            projectHeader(loadedState)
             if loadedState.filteredConversations.isEmpty {
                 if !loadedState.scopedTags.isEmpty && !loadedState.searchesAllFolders {
                     tagFilterBar(loadedState)
@@ -269,6 +273,7 @@ private extension ConversationListView {
             ToolbarItem(placement: .primaryAction) {
                 ToolbarRefreshButton(isRefreshing: viewModel.isRefreshingManually) {
                     viewModel.send(.refreshTapped)
+                    projects?.refresh()
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -343,6 +348,7 @@ private extension ConversationListView {
         .frame(maxWidth: .infinity)
 #if os(iOS)
         .refreshable {
+            projects?.refresh()
             await viewModel.refreshAsync()
         }
 #endif
@@ -414,59 +420,6 @@ private extension ConversationListView {
         #else
         .background(.bar)
         #endif
-    }
-
-    func tagFilterBar(_ loadedState: ConversationListViewModel.LoadedState) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                tagChip(
-                    label: String(localized: "All"),
-                    systemImage: "tag",
-                    iconColor: Color.primary.opacity(0.7),
-                    isSelected: loadedState.activeTagFilter == nil
-                ) {
-                    viewModel.send(.tagFilterChanged(nil))
-                }
-                ForEach(loadedState.scopedTags, id: \.name) { tag in
-                    tagChip(
-                        label: tag.name,
-                        systemImage: "tag.fill",
-                        iconColor: tag.color.displayColor,
-                        isSelected: loadedState.activeTagFilter == tag.name
-                    ) {
-                        viewModel.send(.tagFilterChanged(loadedState.activeTagFilter == tag.name ? nil : tag.name))
-                    }
-                }
-            }
-            .padding(.horizontal, listLayout.margin ?? 16)
-            .padding(.vertical, 6)
-        }
-    }
-
-    func tagChip(label: String, systemImage: String, iconColor: Color, isSelected: Bool,
-                 action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(isSelected ? .white : iconColor)
-                Text(label)
-                    .foregroundStyle(isSelected ? .white : .primary)
-            }
-            .font(.caption)
-            .fontWeight(.medium)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .glassEffect(
-                isSelected ? .regular.tint(Color.appAccent).interactive() : .regular.interactive(),
-                in: .capsule
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-#if os(iOS)
-        .frame(minHeight: 44)
-#endif
     }
 }
 

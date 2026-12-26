@@ -9,7 +9,8 @@ description: "Use when changing automatic agent routing, tool registration, tool
 - A dedicated `.imageGeneration` model uses the dedicated image flow.
 - Every other model with `.functionCalling` uses `AgentStreamUseCase` automatically. There is no separate agent-mode
   setting; web search only changes registry contents.
-- Models without `.functionCalling` use regular chat streaming and receive no tools.
+- Models without `.functionCalling` use regular chat streaming and receive no tools. The exception is a chat of a project
+  with files: a model of which nothing is known gets its two tools as `projects.instructions.md` says.
 - Text and vision agent rounds use streaming chat completions, including rounds with no tools or forced-final retries.
   Forward reasoning and presentable text as deltas arrive; do not replay them after the completion is assembled.
 - Native image-generation rounds retain non-streaming completions and image-first, locally paced presentation. Choose this
@@ -72,6 +73,8 @@ description: "Use when changing automatic agent routing, tool registration, tool
 - Built-ins are `get_current_datetime`, `save_memory`, `delete_memory`, `web_search`, `analyze_images`,
   `list_image_attachments`, `generate_image`, and `edit_image`. Wrap them in `ConfiguredBuiltInTool` so enablement is checked
   when advertising and when executing. A built-in enabled after a request cannot execute until advertised in a new round.
+- `search_project_files` and `read_project_file` exist only in a chat of a project with files. They are not wrapped, since
+  the project turns them on; they check its access and the server-tool consent when they are advertised and executed.
 - Memory tools are unavailable in Private Chat. Search and image tools retain the prerequisites defined in their focused
   specifications. Enabling a built-in never bypasses those prerequisites.
 - A registry lookup for an unknown name returns a bounded textual result rather than breaking the transcript.

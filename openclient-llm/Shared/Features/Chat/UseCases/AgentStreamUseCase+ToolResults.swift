@@ -80,7 +80,8 @@ extension AgentStreamUseCase {
     func boundedToolResult(_ result: ToolCallResult, maximumCharacters: Int) -> ToolCallResult {
         let text = result.executionResult.text
         let bounded: String
-        if result.toolName.hasPrefix("mcp_") || result.toolName == "analyze_images" {
+        if result.toolName.hasPrefix("mcp_") || result.toolName == "analyze_images"
+            || ProjectFileTool(rawValue: result.toolName) != nil {
             bounded = MCPDisplayText.wrappedToolResultForModel(text, maximumBytes: maximumCharacters)
         } else if SkillTool.Operation(rawValue: result.toolName) != nil, text.utf8.count > maximumCharacters {
             // Typed skill payloads are rendered later. Only short errors or denials pass through here.

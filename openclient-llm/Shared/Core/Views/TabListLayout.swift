@@ -13,6 +13,9 @@ struct TabListLayout: Equatable {
 
     var maximumWidth: CGFloat { margin == nil ? 900 : .infinity }
 
+    /// The tabs at the top of an iPad's screen are where the title of a page would be.
+    var hidesTitle: Bool { margin != nil }
+
     var conversationRowInsets: EdgeInsets {
         // The row button already adds 12 points on each side.
         let inset = margin.map { $0 - 12 } ?? 2

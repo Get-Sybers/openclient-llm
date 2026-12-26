@@ -73,7 +73,7 @@ extension ChatViewModel {
         } catch is CancellationError {
             if isActiveStream(context.assistantId) { cancelActiveStreaming() }
         } catch {
-            await handleAgentStreamFailure(error, assistantMessageId: context.assistantId, modelId: context.modelId)
+            await handleAgentStreamFailure(error, context)
         }
     }
 
@@ -90,7 +90,7 @@ extension ChatViewModel {
             || registry.definitions.contains { ["generate_image", "edit_image"].contains($0.function.name) }
         return AgentToolContext(
             toolRegistry: registry,
-            additionalExecutionTime: generatesImages ? .seconds(600) : .zero,
+            additionalExecutionTime: additionalTime(generatesImages: generatesImages),
             isConfigurationCurrent: { [weak self, settingsManager] in
                 guard local else { return settingsManager.getMCPAuthorizationScope() == scope }
                 guard let self, self.isActiveStream(assistantID), case .loaded(let current) = self.state,
@@ -114,6 +114,9 @@ extension ChatViewModel {
             state.activeToolNamesById.removeValue(forKey: toolCallId)
             state.isSearchingWeb = state.activeToolNamesById.values.contains("web_search")
             mergeSearchResults(searchResults, into: &state, assistantMessageId: assistantMessageId)
+            return
+        case .projectFilesUsed(let files):
+            addUsedFiles(files, to: &state, assistantMessageId: assistantMessageId)
             return
         case .transcriptAppended(let messages):
             guard let index = state.messages.firstIndex(where: { $0.id == assistantMessageId }) else { return }
@@ -162,8 +165,10 @@ extension ChatViewModel {
 // MARK: - Private
 
 private extension ChatViewModel {
-    func handleAgentStreamFailure(_ error: Error, assistantMessageId: UUID, modelId: String) async {
+    func handleAgentStreamFailure(_ error: Error, _ context: SendMessageContext) async {
+        let assistantMessageId = context.assistantId
         guard !Task.isCancelled, isActiveStream(assistantMessageId) else { return }
+        if await retryWithoutTools(after: error, context) { return }
         flushStreamingTextUpdates(for: assistantMessageId)
         guard case .loaded(var currentState) = state else { return }
         LogManager.error("performAgentStreaming failed type=\(type(of: error))")
@@ -264,19 +269,24 @@ extension ChatViewModel {
         messages: [ChatMessage]? = nil,
         skills: SkillRun? = nil
     ) -> ToolRegistry {
+        let state = resolvedLoadedState(providedState)
+        let projectTools = state.map { makeProjectTools(for: $0.selectedModel, in: $0, messages: messages) } ?? []
+        if !projectTools.isEmpty, state?.selectedModel?.capabilities.contains(.functionCalling) == false {
+            // Nobody has said that this model takes tools. It gets only what the project needs.
+            return ToolRegistry(tools: projectTools)
+        }
         var tools: [any ChatToolProtocol] = [GetCurrentDatetimeTool()]
         if isPrivateChat == false {
             tools.append(SaveMemoryTool(memoryManager: memoryManager ?? MemoryManager()))
             tools.append(DeleteMemoryTool(memoryManager: memoryManager ?? MemoryManager()))
         }
-        let state = resolvedLoadedState(providedState)
         if let loadedState = state, allowsServerTools(in: loadedState) {
             if webSearchEnabled && loadedState.isWebSearchToolConfigured {
                 tools.append(makeSearchTool(for: loadedState))
             }
             appendImageTools(from: loadedState, messages: messages, to: &tools)
         }
-        tools = tools.map { ConfiguredBuiltInTool(tool: $0, settingsManager: settingsManager) }
+        tools = tools.map { ConfiguredBuiltInTool(tool: $0, settingsManager: settingsManager) } + projectTools
         if let loadedState = state, allowsServerTools(in: loadedState) {
             appendMCPTools(from: loadedState, to: &tools)
         }
@@ -433,18 +443,6 @@ private extension ChatViewModel {
         Image tools delegate only capabilities the current model lacks. If an image operation is unavailable, \
         explain the limitation instead of claiming success.\n
         """
-    }
-
-    func mergeSearchResults(
-        _ searchResults: [LiteLLMSearchResult]?,
-        into state: inout LoadedState,
-        assistantMessageId: UUID
-    ) {
-        guard let results = searchResults, !results.isEmpty,
-              let index = state.messages.firstIndex(where: { $0.id == assistantMessageId }) else { return }
-        var merged = state.messages[index].webSearchResults ?? []
-        merged.append(contentsOf: results)
-        state.messages[index].webSearchResults = merged
     }
 
     func handleAgentStreamSuccess(

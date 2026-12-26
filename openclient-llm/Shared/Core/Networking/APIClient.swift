@@ -11,8 +11,8 @@ import Foundation
 struct APIClient: APIClientProtocol, Sendable {
     // MARK: - Properties
 
-    private let session: URLSession
-    private let serverBaseURLProvider: @MainActor @Sendable () -> String
+    let session: URLSession
+    let serverBaseURLProvider: @MainActor @Sendable () -> String
     private let apiKeyProvider: @MainActor @Sendable () -> String
     private let customHeadersProvider: @MainActor @Sendable () -> [ServerHTTPHeader]
     private let chatIDHeaderNameProvider: @MainActor @Sendable () -> String?
@@ -335,9 +335,9 @@ extension APIClient {
     }
 }
 
-// MARK: - Private
+// MARK: - Request support
 
-private extension APIClient {
+extension APIClient {
     func buildRequest(
         endpoint: String,
         method: HTTPMethod,
@@ -390,7 +390,11 @@ private extension APIClient {
         let hasServerHeaders = !customHeaders.isEmpty || (chatIDHeaderName != nil && chatID != nil)
         return (request, hasServerHeaders ? ServerRequestRedirectDelegate.shared : nil)
     }
+}
 
+// MARK: - Private
+
+private extension APIClient {
     func request<T: Decodable & Sendable>(
         endpoint: String,
         method: HTTPMethod,
@@ -471,30 +475,5 @@ private extension APIClient {
             return mapURLError(urlError)
         }
         return error
-    }
-
-    func mapURLError(_ error: URLError) -> APIError {
-        LogManager.error("URLError \(error.code.rawValue)")
-        switch error.code {
-        case .cannotFindHost, .dnsLookupFailed:
-            return .networkError(String(localized: "Could not find the server. Please check the URL."))
-        case .cannotConnectToHost:
-            return .networkError(String(localized: "Could not connect to the server."))
-        case .notConnectedToInternet:
-            return .networkError(String(localized: "No internet connection. Please check your network."))
-        case .timedOut:
-            return .networkError(String(localized: "The request timed out. The server may be slow or unreachable."))
-        case .networkConnectionLost:
-            return .networkError(String(localized: "The network connection was lost."))
-        case .secureConnectionFailed:
-            return .networkError(String(localized: "Could not establish a secure connection to the server."))
-        case .serverCertificateUntrusted, .serverCertificateHasBadDate,
-            .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot:
-            return .networkError(String(localized: "The server certificate is not trusted."))
-        case .cancelled:
-            return .networkError(String(localized: "The request was cancelled."))
-        default:
-            return .networkError(String(localized: "A network error occurred. Please try again."))
-        }
     }
 }

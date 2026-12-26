@@ -49,6 +49,10 @@ extension ChatInputBarView {
             return String(localized: "Saving a memory...")
         case "delete_memory":
             return String(localized: "Deleting a memory...")
+        case ProjectFileTool.search.rawValue:
+            return String(localized: "Searching the project's files...")
+        case ProjectFileTool.read.rawValue:
+            return String(localized: "Reading a file of the project...")
         default:
             break
         }

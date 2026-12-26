@@ -134,6 +134,7 @@ final class ChatViewModel {
     var attachmentPreparationCount = 0
     var attachmentPreparationGeneration = 0
     var attachmentPreparationTask: Task<Void, Never>?
+    let project: ChatProject
     let skills: SkillCatalog
     let skillRequester = UUID()
     var selectedSkill: SkillInfo?
@@ -148,6 +149,7 @@ final class ChatViewModel {
         initialFolderID: UUID? = nil,
         isPrivateChat: Bool = false,
         skills: SkillCatalog = SkillCatalog(),
+        projects: ProjectCatalog = ProjectCatalog(),
         draftStore: ChatDraftStore = .shared,
         state: State = .loading,
         fetchModelsUseCase: FetchModelsUseCaseProtocol = FetchModelsUseCase(),
@@ -192,6 +194,7 @@ final class ChatViewModel {
         }
         self.isPrivateChat = isPrivateChat
         self.skills = skills
+        self.project = ChatProject(catalog: isPrivateChat ? ProjectCatalog() : projects, folder: initialFolderID)
         self.draftStore = draftStore
         self.fetchModelsUseCase = fetchModelsUseCase
         self.deviceModels = deviceModels
@@ -240,6 +243,7 @@ final class ChatViewModel {
         observeBuiltInToolSettingsChanges()
         observeModelConfigurationChanges()
         observeDeviceModels()
+        observeProject()
     }
 
     isolated deinit {
@@ -362,6 +366,7 @@ extension ChatViewModel {
         queuedPersistenceConversation = nil
         persistenceBase = nil
         initialFolderID = nil
+        project.follow()
         pendingConversation = nil
         loadInitialData()
     }

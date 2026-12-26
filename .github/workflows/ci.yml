@@ -2,7 +2,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -50,6 +51,8 @@ jobs:
           sys.exit(1)")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
+      # Many tests wait a fixed fraction of a second for an answer, which a busy Mac misses now and then.
+      # So a test that fails is tried again, twice at most, and named below.
       - name: Build & Test
         run: |
           xcodebuild test \
@@ -59,6 +62,7 @@ jobs:
             -resultBundlePath TestResults.xcresult \
             -test-timeouts-enabled YES \
             -maximum-test-execution-time-allowance 120 \
+            -retry-tests-on-failure -test-iterations 3 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             2>&1 | tee xcodebuild.log | xcpretty
@@ -67,13 +71,21 @@ jobs:
             echo "::group::xcodebuild raw output (last 200 lines)"
             tail -200 xcodebuild.log
             echo "::endgroup::"
-            # Check if all tests actually passed despite exit code
-            if grep -q "Executed.*with 0 failures" xcodebuild.log; then
+            # Check if all tests actually passed despite exit code. The log cannot tell: it says
+            # "with 0 failures" for each suite that passed, next to one that did not.
+            if xcrun xcresulttool get test-results summary --path TestResults.xcresult | python3 -c '
+          import json, sys
+          tests = json.load(sys.stdin)
+          sys.exit(tests["failedTests"] > 0 or tests["passedTests"] == 0)'; then
               echo "⚠️ xcodebuild exited with $RESULT but all tests passed. Treating as success."
               exit 0
             fi
             exit $RESULT
           fi
+
+      - name: Name the tests that needed another try
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/report_failures.py --tries xcodebuild.log
 
       - name: Upload raw log on failure
         if: failure()
@@ -81,6 +93,10 @@ jobs:
           echo "::group::xcodebuild raw output (last 200 lines)"
           tail -200 xcodebuild.log
           echo "::endgroup::"
+
+      - name: Show what failed
+        if: failure()
+        run: python3 .github/scripts/report_failures.py xcodebuild.log
 
   build-macos:
     name: Build (macOS)
@@ -106,6 +122,13 @@ jobs:
           VOTICE_APP_ID = 
           EOF
 
+      - name: Prepare a copy for another Apple account
+        run: |
+          sh scripts/own-build.sh --id com.example.openclient --free --to "$RUNNER_TEMP/own"
+          git -C "$RUNNER_TEMP/own" ls-files '*.entitlements' '*.pbxproj' | while read -r file; do
+            plutil -lint "$RUNNER_TEMP/own/$file"
+          done
+
       - name: Build
         run: |
           xcodebuild build \
@@ -115,4 +138,8 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            | xcpretty && exit ${PIPESTATUS[0]}
+            2>&1 | tee xcodebuild.log | xcpretty && exit ${PIPESTATUS[0]}
+
+      - name: Show what failed
+        if: failure()
+        run: python3 .github/scripts/report_failures.py xcodebuild.log

@@ -32,12 +32,17 @@ struct ChatInputBarState: Equatable {
 
     let canAttachImages: Bool
     let showsServerTools: Bool
+    /// Whether an added file goes into the chat's project and not into the message.
+    let addsFilesToProject: Bool
+    let isAddingFiles: Bool
 
     var canUseChatActions: Bool {
         selectedModel?.mode != .imageGeneration
     }
 
-    init(loadedState: ChatViewModel.LoadedState) {
+    init(loadedState: ChatViewModel.LoadedState, project: ChatProject? = nil, addsToProject: Bool = false) {
+        addsFilesToProject = addsToProject
+        isAddingFiles = project?.isAdding == true
         selectedModel = loadedState.selectedModel
         canAttachImages = loadedState.canAttachImages
         showsServerTools = !loadedState.isDeviceChat || loadedState.deviceToolConsent != nil
@@ -59,7 +64,7 @@ struct ChatInputBarState: Equatable {
         isWebSearchToolConfigured = loadedState.isWebSearchToolConfigured
         isBuiltInWebSearchEnabled = loadedState.isBuiltInWebSearchEnabled
         isPreparingAttachment = loadedState.isPreparingAttachment
-        hasPendingAttachments = !loadedState.pendingAttachments.isEmpty
+        hasPendingAttachments = !loadedState.pendingAttachments.isEmpty || project?.hasNewFiles == true
         hasTranscriptionModel = loadedState.transcriptionModelId != nil
         enabledMCPToolIds = loadedState.enabledMCPToolIds
         availableMCPToolIds = Set(loadedState.availableMCPTools.compactMap { tool in

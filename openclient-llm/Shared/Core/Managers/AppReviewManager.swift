@@ -27,7 +27,7 @@ struct AppReviewManager: AppReviewManagerProtocol {
     // MARK: - Public functions
 
     func requestReview() {
-        guard !Constants.App.isMacOSDMG else { return }
+        guard !Constants.App.isMacOSDMG, !Constants.App.isOwnBuild else { return }
         let session = LaunchAnnouncementSession.shared
         guard session.presentation != .whatsNew else { return }
 #if os(iOS)

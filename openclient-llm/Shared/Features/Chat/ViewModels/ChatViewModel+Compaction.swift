@@ -28,9 +28,9 @@ extension ChatViewModel {
         let originals = try await prepareDocumentMessages(for: sendContext)
         try Task.checkCancellation()
         var messages = originals
-        let suffix = try activeSkillRun?.manualSuffix(
+        let suffix = try await (activeSkillRun?.manualSuffix(
             supportsTools: sendContext.modelCapabilities.contains(.functionCalling)
-        ) ?? ""
+        ) ?? "") + projectPassages(for: sendContext)
         if !suffix.isEmpty {
             guard messages.last?.role == .user else { throw SkillHubError.invalidResponse }
             messages[messages.count - 1].content += suffix
@@ -183,6 +183,7 @@ extension ChatViewModel {
         let effectiveSystemPrompt = buildEffectiveSystemPrompt(
             profileContext: getUserProfileContextUseCase?.execute() ?? "",
             memoryContext: getMemoryContextUseCase?.execute() ?? "",
+            projectContext: projectPrompt(for: model),
             conversationSystemPrompt: systemPrompt
         )
         return CompactionConfiguration(

@@ -51,6 +51,7 @@ final class LaunchViewModel {
     private let attachmentMigrationUseCase: AttachmentMigrationUseCaseProtocol
     private let remoteConfigManager: RemoteConfigManagerProtocol
     private let isMacOSDMG: Bool
+    private let isOwnBuild: Bool
     private let isTipJarAvailable: Bool
     private let settingsManager: SettingsManagerProtocol
     private let currentVersion: String?
@@ -67,6 +68,7 @@ final class LaunchViewModel {
         attachmentMigrationUseCase: AttachmentMigrationUseCaseProtocol = AttachmentMigrationUseCase(),
         remoteConfigManager: RemoteConfigManagerProtocol = RemoteConfigManager.shared,
         isMacOSDMG: Bool = Constants.App.isMacOSDMG,
+        isOwnBuild: Bool = Constants.App.isOwnBuild,
         isTipJarAvailable: Bool = RevenueCatManager.isConfigured,
         settingsManager: SettingsManagerProtocol = SettingsManager(),
         announcementSession: LaunchAnnouncementSession = .shared,
@@ -81,6 +83,7 @@ final class LaunchViewModel {
         self.attachmentMigrationUseCase = attachmentMigrationUseCase
         self.remoteConfigManager = remoteConfigManager
         self.isMacOSDMG = isMacOSDMG
+        self.isOwnBuild = isOwnBuild
         self.isTipJarAvailable = isTipJarAvailable
         self.settingsManager = settingsManager
         self.announcementSession = announcementSession
@@ -178,7 +181,10 @@ final class LaunchViewModel {
             let remoteConfig = await loadRemoteConfig()
             await launchDelayCompleted
             guard !Task.isCancelled else { return }
-            finishLaunch(remoteConfig: remoteConfig, isOnboardingCompleted: isOnboardingCompleted)
+            // Updates, maintenance and news are about the published app. A build of one's own must not wait for them.
+            finishLaunch(
+                remoteConfig: isOwnBuild ? nil : remoteConfig, isOnboardingCompleted: isOnboardingCompleted
+            )
         }
     }
 

@@ -13,7 +13,7 @@ extension ConversationListView {
         guard case .loaded(let loaded) = viewModel.state, loaded.folderScope != .all else {
             return String(localized: "Chats")
         }
-        return loaded.scopeTitle
+        return project(in: loaded)?.name ?? loaded.scopeTitle
     }
 
     func folderControls(_ loaded: ConversationListViewModel.LoadedState) -> some View {
@@ -68,13 +68,16 @@ extension ConversationListView {
                 viewModel.changeFolders(.move(ids, nil))
             }
             .disabled(sources == [nil])
-            ForEach(loaded.folders) { folder in
-                Button {
-                    viewModel.changeFolders(.move(ids, folder.id))
-                } label: {
-                    Label { Text(verbatim: folder.name) } icon: { Image(systemName: "folder") }
+            ForEach(projects?.plain(loaded.folders) ?? loaded.folders) { folder in
+                moveButton(folder, symbol: "folder", ids: ids, sources: sources)
+            }
+            let projectFolders = loaded.folders.filter { projects?.project($0.id) != nil }
+            if !projectFolders.isEmpty {
+                Section("Projects") {
+                    ForEach(projectFolders) { folder in
+                        moveButton(folder, symbol: "rectangle.stack", ids: ids, sources: sources)
+                    }
                 }
-                .disabled(sources == [folder.id])
             }
             Divider()
             Button("New Folder...", systemImage: "folder.badge.plus") { requestNewFolder(moving: ids) }
@@ -82,6 +85,17 @@ extension ConversationListView {
             Label("Move to Folder", systemImage: "folder")
         }
         .disabled(ids.isEmpty || !loaded.hasLoadedFolders || viewModel.isSavingFolderChange)
+    }
+}
+
+private extension ConversationListView {
+    func moveButton(_ folder: ConversationFolder, symbol: String, ids: [UUID], sources: Set<UUID?>) -> some View {
+        Button {
+            viewModel.changeFolders(.move(ids, folder.id))
+        } label: {
+            Label { Text(verbatim: folder.name) } icon: { Image(systemName: symbol) }
+        }
+        .disabled(sources == [folder.id])
     }
 }
 

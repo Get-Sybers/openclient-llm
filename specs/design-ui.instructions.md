@@ -119,6 +119,8 @@ description: "Use when changing OpenClient SwiftUI visuals, interaction feedback
 - In `MACOS_DMG` builds, show only update prompts from `app_update.macos_dmg`, never a banner or What's New.
   Global maintenance still takes priority over updates. Omit automatic App Store review requests and the
   Settings rating action in this distribution.
+- A build with a bundle identifier of its owner's shows no update, maintenance or announcement of the published app, no
+  review request and no rating action. It cannot install that update and must not be locked by it. Model offers apply.
 - Keep the banner in its existing Home inset with independent close and action targets. Reflow the text action below
   the copy when it cannot fit beside it; support Dynamic Type and narrow windows.
 - What's New is a nonmodal floating card over the Home history for selected installed releases, not a first-install or

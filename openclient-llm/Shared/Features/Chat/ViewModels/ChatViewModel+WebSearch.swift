@@ -11,6 +11,18 @@ import Foundation
 // MARK: - Web Search helpers
 
 extension ChatViewModel {
+    func mergeSearchResults(
+        _ searchResults: [LiteLLMSearchResult]?,
+        into state: inout LoadedState,
+        assistantMessageId: UUID
+    ) {
+        guard let results = searchResults, !results.isEmpty,
+              let index = state.messages.firstIndex(where: { $0.id == assistantMessageId }) else { return }
+        var merged = state.messages[index].webSearchResults ?? []
+        merged.append(contentsOf: results)
+        state.messages[index].webSearchResults = merged
+    }
+
     func makeSearchTool(for state: LoadedState) -> WebSearchTool {
         let useCase = webSearchUseCase ?? WebSearchUseCase(
             apiClient: makeChatAPIClient(chatID: state.chatID), settingsManager: settingsManager

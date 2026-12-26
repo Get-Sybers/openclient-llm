@@ -47,6 +47,8 @@ struct DocumentPickerModifier: ViewModifier {
     // MARK: - Properties
 
     @Binding var isPresented: Bool
+    /// Takes files of any kind, and several at once. Without it one PDF can be picked.
+    var onFiles: (([URL]) -> Void)?
     let onAttachmentData: (Data, String, ChatMessage.AttachmentType) -> Void
 
     // MARK: - View
@@ -55,11 +57,12 @@ struct DocumentPickerModifier: ViewModifier {
         content
             .fileImporter(
                 isPresented: $isPresented,
-                allowedContentTypes: [.pdf],
-                allowsMultipleSelection: false
+                allowedContentTypes: onFiles == nil ? [.pdf] : [.data],
+                allowsMultipleSelection: onFiles != nil
             ) { result in
                 switch result {
                 case .success(let urls):
+                    if let onFiles { return onFiles(urls) }
                     guard let url = urls.first else { return }
                     let gotAccess = url.startAccessingSecurityScopedResource()
                     defer {
@@ -119,9 +122,12 @@ extension View {
 
     func documentPicker(
         isPresented: Binding<Bool>,
+        onFiles: (([URL]) -> Void)? = nil,
         onAttachmentData: @escaping (Data, String, ChatMessage.AttachmentType) -> Void
     ) -> some View {
-        modifier(DocumentPickerModifier(isPresented: isPresented, onAttachmentData: onAttachmentData))
+        modifier(DocumentPickerModifier(
+            isPresented: isPresented, onFiles: onFiles, onAttachmentData: onAttachmentData
+        ))
     }
 
 #if os(macOS)

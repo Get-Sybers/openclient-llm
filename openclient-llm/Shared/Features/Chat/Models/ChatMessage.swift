@@ -28,6 +28,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable, Codable {
     var imageOperationAttempted: ImageOperation?
     var responseInterruption: ResponseInterruption?
     let generatedOnDevice: Bool?
+    /// The project files that a message brought, or that an answer was drawn from.
+    var projectFiles: [ProjectFileReference]?
 
     enum ResponseInterruption: String, Sendable, Codable {
         case backgroundTaskEnded
@@ -69,7 +71,8 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable, Codable {
         imageGenerationAttempted: Bool? = nil,
         imageOperationAttempted: ImageOperation? = nil,
         responseInterruption: ResponseInterruption? = nil,
-        generatedOnDevice: Bool? = nil
+        generatedOnDevice: Bool? = nil,
+        projectFiles: [ProjectFileReference]? = nil
     ) {
         self.id = id
         self.role = role
@@ -87,6 +90,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable, Codable {
         self.imageOperationAttempted = imageOperationAttempted
         self.responseInterruption = responseInterruption
         self.generatedOnDevice = generatedOnDevice
+        self.projectFiles = projectFiles
     }
 
     func hasSameRequestContent(as other: ChatMessage) -> Bool {
@@ -103,6 +107,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable, Codable {
             && toolCalls == other.toolCalls
             && toolCallId == other.toolCallId
             && toolName == other.toolName
+            && (role != .user || projectFiles == other.projectFiles)
     }
 
     // MARK: - Decodable
@@ -127,6 +132,7 @@ nonisolated struct ChatMessage: Identifiable, Equatable, Sendable, Codable {
         responseInterruption = try container.decodeIfPresent(String.self, forKey: .responseInterruption)
             .map { ResponseInterruption(rawValue: $0) ?? .unknown }
         generatedOnDevice = try container.decodeIfPresent(Bool.self, forKey: .generatedOnDevice)
+        projectFiles = try container.decodeIfPresent([ProjectFileReference].self, forKey: .projectFiles)
     }
 }
 
@@ -251,5 +257,6 @@ private extension ChatMessage {
         case imageOperationAttempted
         case responseInterruption
         case generatedOnDevice
+        case projectFiles
     }
 }

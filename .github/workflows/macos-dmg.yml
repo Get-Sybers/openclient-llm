@@ -11,6 +11,8 @@ concurrency:
 
 jobs:
   toolchain:
+    # A fork has neither the author's certificates nor releases of its own.
+    if: github.repository == 'artcc/openclient-llm'
     uses: ./.github/workflows/apple-toolchain.yml
 
   build-macos-dmg:

@@ -169,10 +169,7 @@ final class AgentStreamUseCaseAuthorizationTests: XCTestCase {
         // When
         consumer.cancel()
         _ = await consumer.value
-        for _ in 0..<20 {
-            if coordinator.pendingBatch == nil { break }
-            await Task.yield()
-        }
+        _ = await waitUntil { coordinator.pendingBatch == nil }
 
         // Then
         XCTAssertNil(coordinator.pendingBatch)
@@ -292,11 +289,7 @@ private extension AgentStreamUseCaseAuthorizationTests {
         _ repository: AuthorizationAgentRepository,
         coordinator: MCPToolAuthorizationCoordinator
     ) async -> Bool {
-        for _ in 0..<100 {
-            if repository.callIndex >= 4 || coordinator.pendingBatch != nil { return true }
-            await Task.yield()
-        }
-        return false
+        await waitUntil { repository.callIndex >= 4 || coordinator.pendingBatch != nil }
     }
 
     func makePersistentPermissionRegistry(
@@ -420,12 +413,23 @@ private extension AgentStreamUseCaseAuthorizationTests {
     func waitForPendingBatch(
         in coordinator: MCPToolAuthorizationCoordinator
     ) async throws -> MCPToolAuthorizationBatch {
-        for _ in 0..<100 {
-            if let batch = coordinator.pendingBatch { return batch }
-            await Task.yield()
+        _ = await waitUntil { coordinator.pendingBatch != nil }
+        guard let batch = coordinator.pendingBatch else {
+            XCTFail("Expected a pending MCP authorization batch")
+            throw AgentAuthorizationTestError.pendingBatchNotPresented
         }
-        XCTFail("Expected a pending MCP authorization batch")
-        throw AgentAuthorizationTestError.pendingBatchNotPresented
+        return batch
+    }
+
+    /// Waits by the clock. A part of each round runs beside the main actor, and on a busy machine that takes longer
+    /// than any fixed number of turns.
+    func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        return true
     }
 }
 

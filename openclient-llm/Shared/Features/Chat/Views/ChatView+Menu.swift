@@ -16,6 +16,7 @@ extension ChatView {
         case favourites
         case mediaFiles
         case modelParameters
+        case projectFiles
         case systemPrompt
 
         var id: String { title }
@@ -26,6 +27,7 @@ extension ChatView {
             case .favourites:      return String(localized: "Favourites")
             case .mediaFiles:      return String(localized: "Media & Files")
             case .modelParameters: return String(localized: "Model Parameters")
+            case .projectFiles:    return String(localized: "Project Files")
             case .systemPrompt:    return String(localized: "System Prompt")
             }
         }
@@ -36,6 +38,7 @@ extension ChatView {
             case .favourites:      return "star"
             case .mediaFiles:      return "photo.on.rectangle"
             case .modelParameters: return "slider.horizontal.3"
+            case .projectFiles:    return "doc.on.doc"
             case .systemPrompt:    return "text.bubble"
             }
         }
@@ -71,6 +74,7 @@ extension ChatView {
         }
         items.append(.modelParameters)
         items.append(.systemPrompt)
+        if viewModel.project.current != nil { items.append(.projectFiles) }
         return items.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
     }
 

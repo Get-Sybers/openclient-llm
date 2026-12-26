@@ -31,11 +31,20 @@ extension ConversationListView {
         } else if loaded.folderScope == .all {
             emptyState
         } else {
+            let isProject = project(in: loaded) != nil
             ContentUnavailableView {
-                Label(loaded.folderScope == .unfiled ? String(localized: "No Unfiled Chats") :
-                        String(localized: "Empty Folder"), systemImage: "folder")
+                if isProject {
+                    Label("No Chats Yet", systemImage: "rectangle.stack")
+                } else {
+                    Label(loaded.folderScope == .unfiled ? String(localized: "No Unfiled Chats") :
+                            String(localized: "Empty Folder"), systemImage: "folder")
+                }
             } description: {
-                Text("Start a new chat here or choose existing chats to move here.")
+                if isProject {
+                    Text("Every chat you start here can use the files of the project and follows its instructions.")
+                } else {
+                    Text("Start a new chat here or choose existing chats to move here.")
+                }
             } actions: {
                 emptyStateActions {
                     MoveChatsHereButton(loaded: loaded, viewModel: viewModel, conversationTitle: conversationTitle)

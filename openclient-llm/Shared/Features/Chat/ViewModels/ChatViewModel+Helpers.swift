@@ -77,6 +77,7 @@ extension ChatViewModel {
     func buildEffectiveSystemPrompt(
         profileContext: String,
         memoryContext: String,
+        projectContext: String = "",
         conversationSystemPrompt: String
     ) -> String {
         let profile = profileContext.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -103,6 +104,8 @@ extension ChatViewModel {
             """)
         }
 
+        if !projectContext.isEmpty { parts.append(projectContext) }
+
         if !conversation.isEmpty {
             parts.append(conversation)
         }
@@ -125,6 +128,7 @@ extension ChatViewModel {
         let systemPrompt = buildEffectiveSystemPrompt(
             profileContext: profileContext,
             memoryContext: memoryContext,
+            projectContext: projectPrompt(for: loadedState.selectedModel, in: loadedState),
             conversationSystemPrompt: requestPrompt
         )
         let partition = contextPartition(
@@ -174,6 +178,7 @@ extension ChatViewModel {
         let effectiveSystemPrompt = buildEffectiveSystemPrompt(
             profileContext: profileContext,
             memoryContext: memoryContext,
+            projectContext: projectPrompt(for: configuration.selectedModel),
             conversationSystemPrompt: systemPrompt
         )
         let partition = contextPartition(
@@ -197,17 +202,6 @@ extension ChatViewModel {
         )
         guard !context.isLatestTurnOverBudget else { throw ChatContextError.latestTurnExceedsContextWindow }
         return context
-    }
-
-    func parametersCappedToModelOutput(_ parameters: ModelParameters, model: LLMModel?) -> ModelParameters {
-        guard let maxOutputTokens = model?.maxOutputTokens, let requested = parameters.maxTokens else {
-            return parameters
-        }
-        return ModelParameters(
-            temperature: parameters.temperature,
-            maxTokens: min(requested, maxOutputTokens),
-            topP: parameters.topP
-        )
     }
 
     @discardableResult
@@ -458,12 +452,13 @@ extension ChatViewModel {
     }
 
     func agentToolDefinitions(for loadedState: LoadedState) -> [ToolDefinition] {
-        guard loadedState.selectedModel?.capabilities.contains(.functionCalling) == true else { return [] }
+        guard offersTools(to: loadedState.selectedModel, in: loadedState) else { return [] }
         var definitions = makeToolRegistry(
             webSearchEnabled: loadedState.effectiveSearch,
             loadedState: loadedState, skills: activeSkillRun
         ).definitions
         if activeSkillRun == nil, loadedState.selectedModel?.mode != .imageGeneration,
+           loadedState.selectedModel?.capabilities.contains(.functionCalling) == true,
            allowsServerTools(in: loadedState), !skills.permissions.isEmpty, skills.isCurrent {
             definitions.append(SkillTool.Operation.search.definition)
         }

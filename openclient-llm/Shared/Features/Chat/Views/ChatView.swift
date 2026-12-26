@@ -30,6 +30,7 @@ struct ChatView: View {
     @State var showMCPSheet: Bool = false
     @State private var skillsPresentation: SkillsPresentation?
     @State var showActions: Bool = false
+    @State var showProjectFiles: Bool = false
     @State var serverAction: ServerAction?
     @State var editingMessage: ChatMessage?
     @State var editingMessageText: String = ""
@@ -67,7 +68,8 @@ struct ChatView: View {
             conversation: conversation,
             initialFolderID: shareItem == nil && urlSchemeText == nil && !isMenuBarPresentation ? initialFolderID : nil,
             isPrivateChat: isPrivateChat,
-            skills: .shared
+            skills: .shared,
+            projects: .shared
         ))
         conversationInput = conversation.map(ChatConversationInput.init)
         self.isPrivateChat = isPrivateChat
@@ -177,7 +179,7 @@ private extension ChatView {
         .imagePicker(isPresented: $showImagePicker) { images in
             viewModel.send(.imagesSelected(images))
         }
-        .documentPicker(isPresented: $showDocumentPicker) { data, fileName, type in
+        .documentPicker(isPresented: $showDocumentPicker, onFiles: takeProjectFiles) { data, fileName, type in
             viewModel.send(.attachmentAdded(data: data, fileName: fileName, type: type))
         }
         .imageFilePicker(isPresented: $showImageFilePicker) { data, fileName, type in
@@ -300,7 +302,7 @@ private extension ChatView {
         .imagePicker(isPresented: $showImagePicker) { images in
             viewModel.send(.imagesSelected(images))
         }
-        .documentPicker(isPresented: $showDocumentPicker) { data, fileName, type in
+        .documentPicker(isPresented: $showDocumentPicker, onFiles: takeProjectFiles) { data, fileName, type in
             viewModel.send(.attachmentAdded(data: data, fileName: fileName, type: type))
         }
 #if os(iOS)
@@ -329,7 +331,9 @@ private extension ChatView {
                     onSelect: { viewModel.selectSkill($0) }
                 )
             }
+            .modifier(ChatProjectModifier(project: viewModel.project, showsFiles: $showProjectFiles))
             .modifier(ChatDropModifier(
+                project: viewModel.addsFilesToProject ? viewModel.project : nil,
                 onItems: {
                     AppTips.chatAttachments.invalidate(reason: .actionPerformed)
                     viewModel.send(.itemsDropped($0))
@@ -363,11 +367,14 @@ private extension ChatView {
             deviceStatus(loadedState)
             errorBanner(loadedState.errorMessage)
             attachmentPreview(loadedState.pendingAttachments, send: { viewModel.send($0) })
+            ProjectUploadChips(project: viewModel.project)
             ChatInputBarView(
                 showImagePicker: $showImagePicker,
                 showDocumentPicker: $showDocumentPicker,
                 showCameraPicker: $showCameraPicker,
-                state: ChatInputBarState(loadedState: loadedState),
+                state: ChatInputBarState(
+                    loadedState: loadedState, project: viewModel.project, addsToProject: viewModel.addsFilesToProject
+                ),
                 inputText: Binding(
                     get: { viewModel.composerText },
                     set: { [chatID = loadedState.chatID] in viewModel.editComposerText($0, for: chatID) }
@@ -464,6 +471,8 @@ private extension ChatView {
                 } label: {
                     Label(action.title, systemImage: action.systemImage)
                 }
+            case .projectFiles:
+                Button(action.title, systemImage: action.systemImage) { showProjectFiles = true }
             case .systemPrompt:
                 Button {
                     AppTips.chatOptions.invalidate(reason: .actionPerformed)

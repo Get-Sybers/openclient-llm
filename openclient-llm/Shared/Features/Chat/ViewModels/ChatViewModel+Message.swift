@@ -45,8 +45,9 @@ extension ChatViewModel {
             await performImageGeneration(context)
             return
         }
-        let useAgentMode = context.modelCapabilities.contains(.functionCalling)
-        if useAgentMode {
+        await project.prepare()
+        guard !Task.isCancelled, isActiveStream(context.assistantId) else { return }
+        if offersTools(to: context.selectedModel, in: loadedState) {
             await performAgentStreaming(context)
         } else {
             await performStreaming(context)
@@ -56,10 +57,10 @@ extension ChatViewModel {
     func sendMessage() {
         commitComposerEdit()
         guard case .loaded(var loadedState) = state else { return }
-        guard !loadedState.isPreparingAttachment,
+        guard !loadedState.isPreparingAttachment, !project.isAdding,
               !loadedState.isStartingRecording, !loadedState.isRecording, !loadedState.isTranscribing else { return }
         let text = loadedState.inputText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || !loadedState.pendingAttachments.isEmpty,
+        guard !text.isEmpty || !loadedState.pendingAttachments.isEmpty || project.hasNewFiles,
               let model = loadedState.selectedModel else { return }
         guard validateImageGenerationInput(
             text: text,
@@ -77,7 +78,8 @@ extension ChatViewModel {
             cancelActiveStreaming()
             guard case .loaded(var loadedState) = state else { return }
             let followUpText = loadedState.inputText.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !followUpText.isEmpty || !loadedState.pendingAttachments.isEmpty else { return }
+            guard !followUpText.isEmpty || !loadedState.pendingAttachments.isEmpty
+                    || project.hasNewFiles else { return }
             performSend(text: followUpText, model: model, loadedState: &loadedState)
         } else {
             performSend(text: text, model: model, loadedState: &loadedState)
@@ -94,7 +96,10 @@ extension ChatViewModel {
                 contextWindowTokens: loadedState.contextWindowTokens
             )
         }
-        let userMessage = ChatMessage(role: .user, content: text, attachments: loadedState.pendingAttachments)
+        let newFiles = project.takeNewFiles()
+        let userMessage = ChatMessage(
+            role: .user, content: text, attachments: loadedState.pendingAttachments, projectFiles: newFiles
+        )
         loadedState.errorMessage = nil
         if let draftParent, model.isOnDevice {
             captureSubmittedDraft(for: draftParent.id, messageID: userMessage.id, in: &loadedState)
@@ -112,7 +117,7 @@ extension ChatViewModel {
         refreshContextUsage(in: &loadedState)
         if loadedState.conversation?.title.isEmpty == true {
             loadedState.conversation?.title = text.isEmpty
-                ? String(localized: "New Conversation")
+                ? newFiles?.first?.name ?? String(localized: "New Conversation")
                 : String(text.prefix(50))
         }
         state = .loaded(loadedState)

@@ -28,17 +28,7 @@ final class LaunchViewModelTests: XCTestCase {
         mockResetAppData = MockResetAppDataUseCase()
         mockAttachmentMigration = MockAttachmentMigrationUseCase()
         mockRemoteConfigManager = MockRemoteConfigManager()
-        sut = LaunchViewModel(
-            checkOnboardingUseCase: mockUseCase,
-            resetAppDataUseCase: mockResetAppData,
-            configureVoticeUseCase: NoOpConfigureVoticeUseCase(),
-            attachmentMigrationUseCase: mockAttachmentMigration,
-            remoteConfigManager: mockRemoteConfigManager,
-            settingsManager: MockSettingsManager(),
-            announcementSession: LaunchAnnouncementSession(),
-            currentVersion: "1.0.0",
-            launchDelay: .zero
-        )
+        sut = makeSUT()
     }
 
     override func tearDown() async throws {
@@ -173,17 +163,7 @@ final class LaunchViewModelTests: XCTestCase {
     func test_send_viewAppeared_withLaunchDelay_keepsLoadingStateUntilDelayFinishes() {
         // Given
         mockUseCase.result = true
-        sut = LaunchViewModel(
-            checkOnboardingUseCase: mockUseCase,
-            resetAppDataUseCase: mockResetAppData,
-            configureVoticeUseCase: NoOpConfigureVoticeUseCase(),
-            attachmentMigrationUseCase: mockAttachmentMigration,
-            remoteConfigManager: mockRemoteConfigManager,
-            settingsManager: MockSettingsManager(),
-            announcementSession: LaunchAnnouncementSession(),
-            currentVersion: "1.0.0",
-            launchDelay: .milliseconds(500)
-        )
+        sut = makeSUT(launchDelay: .milliseconds(500))
 
         // When
         sut.send(.viewAppeared)
@@ -206,18 +186,7 @@ final class LaunchViewModelTests: XCTestCase {
 
     func test_send_onboardingCompleted_setsHomeState() {
         // Given
-        sut = LaunchViewModel(
-            state: .onboarding,
-            checkOnboardingUseCase: mockUseCase,
-            resetAppDataUseCase: mockResetAppData,
-            configureVoticeUseCase: NoOpConfigureVoticeUseCase(),
-            attachmentMigrationUseCase: mockAttachmentMigration,
-            remoteConfigManager: mockRemoteConfigManager,
-            settingsManager: MockSettingsManager(),
-            announcementSession: LaunchAnnouncementSession(),
-            currentVersion: "1.0.0",
-            launchDelay: .zero
-        )
+        sut = makeSUT(state: .onboarding)
 
         // When
         sut.send(.onboardingCompleted)
@@ -312,6 +281,26 @@ final class LaunchViewModelTests: XCTestCase {
         XCTAssertNil(sut.availableUpdate)
     }
 
+    func test_send_viewAppeared_ownBuild_isNotHeldUpByThePublishedApp() async {
+        // Given
+        mockUseCase.result = true
+        for config: RemoteConfig in [
+            .stub(isMaintenanceEnabled: true), .stub(isForceUpdate: true, latestVersion: "1.1.0"),
+            .stub(latestVersion: "1.1.0")
+        ] {
+            mockRemoteConfigManager.result = .success(config)
+            sut = makeSUT(isOwnBuild: true)
+
+            // When
+            sut.send(.viewAppeared)
+            await waitForLaunch()
+
+            // Then
+            XCTAssertEqual(sut.state, .home)
+            XCTAssertNil(sut.availableUpdate)
+        }
+    }
+
     func test_send_availableUpdateDismissed_availableUpdateExists_clearsAvailableUpdate() async {
         // Given
         mockUseCase.result = true
@@ -345,6 +334,24 @@ final class LaunchViewModelTests: XCTestCase {
 // MARK: - Private
 
 private extension LaunchViewModelTests {
+    func makeSUT(
+        state: LaunchViewModel.State = .loading, isOwnBuild: Bool = false, launchDelay: Duration = .zero
+    ) -> LaunchViewModel {
+        LaunchViewModel(
+            state: state,
+            checkOnboardingUseCase: mockUseCase,
+            resetAppDataUseCase: mockResetAppData,
+            configureVoticeUseCase: NoOpConfigureVoticeUseCase(),
+            attachmentMigrationUseCase: mockAttachmentMigration,
+            remoteConfigManager: mockRemoteConfigManager,
+            isOwnBuild: isOwnBuild,
+            settingsManager: MockSettingsManager(),
+            announcementSession: LaunchAnnouncementSession(),
+            currentVersion: "1.0.0",
+            launchDelay: launchDelay
+        )
+    }
+
     func waitForLaunch() async {
         guard let launch = sut.launchTask else { return XCTFail("Expected a launch task") }
         await launch.value

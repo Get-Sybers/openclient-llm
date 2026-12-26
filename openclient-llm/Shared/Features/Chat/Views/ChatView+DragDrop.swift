@@ -24,14 +24,19 @@ import UniformTypeIdentifiers
 struct ChatDropModifier: ViewModifier {
     // MARK: - Properties
 
+    /// Takes the files among what is dropped. Without it they go into the message.
+    var project: ChatProject?
     let onItems: ([ChatViewModel.AttachmentInput]) -> Void
 
     // MARK: - Body
 
     func body(content: Content) -> some View {
         content
-            .onDrop(of: [.plainText, .image, .pdf, .fileURL], isTargeted: nil) { providers in
-                onItems(Self.inputs(from: providers))
+            .onDrop(
+                of: project == nil ? [.plainText, .image, .pdf, .fileURL] : [.data, .fileURL], isTargeted: nil
+            ) { providers in
+                let others = project?.add(dropped: providers) ?? providers
+                if !others.isEmpty { onItems(Self.inputs(from: others)) }
                 return !providers.isEmpty
             }
     }
